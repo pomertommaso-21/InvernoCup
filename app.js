@@ -1,17 +1,18 @@
 "use strict";
-var VERSIONE = "2026-12-16.3";
+var VERSIONE = "2026-12-16.4";
 /* Da dove arrivano i dati: il sito ULMi li pubblica in forma leggibile dalle app.
    Se il torneo cambia anno, basta cambiare TORNEO e le squadre qui sotto. */
 var ULMI = "https://ulmilano.it/wp-json/sportspress/v2/", TORNEO = 187, MEDIA = "https://ulmilano.it/wp-content/media/";
 var GIORNATE = 9, IN_ICE = 5;
-/* n nome, c colore, d colore che risalta sul primo, l stemma, f=1 stemma che riempie il cerchio */
+/* n nome, c colore, d colore che risalta sul primo, l stemma, e tipo di file, f=1 stemma che riempie il cerchio,
+   h e m: finale del file grande e di quello medio, quando non sono -1024x1024 e -300x300 */
 var SQ = {
   7208: { n: "Alan Sorrenti", c: "#1B3FA0", d: "#FFD21F", l: "2026/10/ALAN-SORRENTI", f: 1 },
-  6124: { n: "Real Boscone", c: "#2A2D31", d: "#E9DFC7", l: "2026/06/real-boscone", e: "jpeg", f: 1 },
+  6124: { n: "Real Boscone", c: "#2A2D31", d: "#E9DFC7", l: "2026/06/real-boscone", e: "jpeg", h: "", f: 1 },
   7209: { n: "Real Gaina", c: "#0C7469", d: "#BFF5E6", l: "2026/10/Real-Gaina" },
-  7206: { n: "Nemesis", c: "#182B62", d: "#E3BE62", l: "2026/10/WhatsApp-Image-2026-10-27-at-12.24.03", e: "jpeg" },
+  7206: { n: "Nemesis", c: "#182B62", d: "#E3BE62", l: "2026/10/WhatsApp-Image-2026-10-27-at-12.24.03", e: "jpeg", h: "-896x1024", m: "-262x300" },
   7204: { n: "Project 7", c: "#34424F", d: "#FFFFFF", l: "2026/10/PROJECT-7-1" },
-  4322: { n: "Picanha", c: "#0B5FD0", d: "#FFD9D2", l: "2025/11/PICANHA-MAGLIA", f: 1 },
+  4322: { n: "Picanha", c: "#0B5FD0", d: "#FFD9D2", l: "2025/11/PICANHA-MAGLIA", h: "", f: 1 },
   6120: { n: "Outlaw7", c: "#33363B", d: "#FF8A80", l: "2026/06/outlaw_seven_logo_trasparente-1" },
   7207: { n: "Sert Vigo", c: "#A81C30", d: "#BFE3FA", l: "2026/10/SERT-VIGO" },
   7205: { n: "Dreamers F.C.", c: "#2B241A", d: "#E2AE5B", l: "2026/10/dreamers_fc_logo-pdf", e: "jpg", f: 1 },
@@ -57,11 +58,13 @@ function pulisci(n) {
     .replace(/(^|[\s’'\-])(\S)/g, function (_, a, b) { return a + b.toUpperCase(); });
 }
 function gioc(id) { return pulisci(D.pl[id] || "Giocatore"); }
-function stemma(t) {
+/* hd: negli stemmi grandi si vede subito quello medio e sopra arriva quello in alta definizione */
+function stemma(t, hd) {
   var q = SQ[t] || { n: nome(t), c: "#566B7B" };
   var ini = q.n.split(/[\s]+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase();
+  function img(fine, riserva) { return '<img src="' + MEDIA + q.l + fine + "." + (q.e || "png") + '" alt="" decoding="async" onload="this.className=\'ok\'" onerror="' + (riserva ? "this.onerror=this.remove;this.src=\'stemma-" + t + ".jpg\'" : "this.remove()") + '">'; }
   return '<span class="st' + (q.f ? "" : " pad") + '" style="--c:' + q.c + (N.stemmi && ZOOM[t] ? ";--z:" + ZOOM[t] : "") + '" aria-hidden="true"><i>' + esc(ini) + "</i>" +
-    (q.l ? '<img src="' + MEDIA + q.l + "-150x150." + (q.e || "png") + '" alt="" decoding="async" onload="this.className=\'ok\'" onerror="this.onerror=this.remove;this.src=\'stemma-' + t + '.jpg\'">' : "") + "</span>";
+    (q.l ? img(q.m || "-300x300", 1) + (hd ? img(q.h == null ? "-1024x1024" : q.h) : "") : "") + "</span>";
 }
 function esito(e, t) { if (!giocata(e)) return ""; var m = e.h === t ? e.hs - e.as : e.as - e.hs; return m > 0 ? "V" : m < 0 ? "P" : "N"; }
 function di(t) { return D.ev.filter(function (e) { return e.h === t || e.a === t; }); }
@@ -192,7 +195,7 @@ function crepa(c) { return '<svg class="cr" viewBox="0 0 400 34" preserveAspectR
 function crepaV(c) { return '<svg class="crv" viewBox="0 0 34 400" preserveAspectRatio="none" aria-hidden="true"><path fill="' + c + '" d="M0 0V400H11L24 366 9 331 29 286 13 247 20 219 4 163 30 121 14 78 25 35 9 0z"/><path class="lin" d="M9 0 25 35 14 78 30 121 4 163 20 219 13 247 29 286 9 331 24 366 11 400"/></svg>'; }
 function col(t) { return (SQ[t] || { c: "#34424F" }).c; }
 function spezza(t) { return esc(nome(t)).replace(/ (?=\S{3})/, "<br>").replace(" ", "&nbsp;"); }
-function banda(t, dentro) { return '<div class="banda' + (t === S.sq ? " mia" : "") + '" style="background:' + col(t) + '">' + '<div class="dentro riga">' + stemma(t) + '<span class="nm">' + spezza(t) + "</span>" + (dentro || "") + "</div></div>"; }
+function banda(t, dentro) { return '<div class="banda' + (t === S.sq ? " mia" : "") + '" style="background:' + col(t) + '">' + '<div class="dentro riga">' + stemma(t, 1) + '<span class="nm">' + spezza(t) + "</span>" + (dentro || "") + "</div></div>"; }
 function palle(n) { return '<span class="palle" aria-label="' + n + ' gol">' + "<i></i>".repeat(n) + "</span>"; }
 function q0(t, e) { return col(N.eroe && e ? e.h : t); }
 function breve(id) { return gioc(id).split(" ").slice(0, /^(De|Di|D’|El|La) /.test(gioc(id)) ? 2 : 1).join(" "); }
@@ -356,7 +359,7 @@ F.partita = function (id) {
   return h + "</div>";
 };
 F.squadra2 = function (t, r, q, G) {
-  var h = '<div style="--sq:' + q.c + ";--sq2:" + q.d + '"><div class="testa"><div class="riga">' + stemma(t) + '<span class="nm">' + spezza(t) + '</span></div><svg class="cr" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path class="pag" d="M400 34H0V9L35 25 78 14 121 30 163 4 219 20 247 13 286 29 331 9 366 24 400 11z"/></svg></div><button class="chiudi sul" data-fai="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="corpo">';
+  var h = '<div style="--sq:' + q.c + ";--sq2:" + q.d + '"><div class="testa"><div class="riga">' + stemma(t, 1) + '<span class="nm">' + spezza(t) + '</span></div><svg class="cr" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path class="pag" d="M400 34H0V9L35 25 78 14 121 30 163 4 219 20 247 13 286 29 331 9 366 24 400 11z"/></svg></div><button class="chiudi sul" data-fai="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="corpo">';
   h += '<div class="num4"><div><b>' + r.pos + "ª</b>zona " + (r.pos <= IN_ICE ? "Ice" : "Frost") + "</div><div><b>" + r.pt + "</b>punti in " + r.g + "</div><div><b>" + r.v + "-" + r.n + "-" + r.p + "</b>vinte, pari, perse</div><div><b>" + r.gf + "-" + r.gs + "</b>gol fatti, subiti</div></div>";
   if (t !== S.sq && SQ[t]) h += '<button class="bot" data-sq="' + t + '">Segui questa squadra</button>';
   var M = di(t).sort(function (a, b) { return a.day - b.day; }).filter(function (e) { return e.day <= GIORNATE; });
@@ -473,6 +476,30 @@ document.addEventListener("touchend", function (e) { if (!tocca) return; tocca =
 addEventListener("keydown", function (e) { if ($("giornata") && !$("sheet").open && !/SELECT|INPUT/.test(e.target.tagName)) { if (e.key === "ArrowRight") cambiaG(S.g + 1); if (e.key === "ArrowLeft") cambiaG(S.g - 1); } });
 var largoPrima = innerWidth >= 860; addEventListener("resize", function () { var l = innerWidth >= 860; if (l !== largoPrima) { largoPrima = l; disegna(); } });
 
+/* ---------- tirare giu' per aggiornare ---------- */
+/* Solo nell'app sulla schermata Home: nel browser questo gesto c'e' gia' e ricarica la pagina. */
+(function () {
+  if (!(navigator.standalone || window.matchMedia && matchMedia("(display-mode: standalone)").matches)) return;
+  document.documentElement.classList.add("app");
+  var b = document.createElement("div"), SOGLIA = 120, y0 = 0, x0 = 0, su = false, tira = 0, gira = false;
+  b.id = "tira"; b.setAttribute("role", "status"); b.innerHTML = "<i></i><span></span>"; document.body.appendChild(b);
+  var testoB = b.lastChild, palla = b.firstChild;
+  function pos(q) { b.style.opacity = Math.min(1, q * 1.6); b.style.translate = "-50% " + (q - 1) * 46 + "px"; palla.style.rotate = q * 300 + "deg"; }
+  function via() { b.className = ""; b.style.opacity = 0; b.style.translate = "-50% -46px"; testoB.textContent = ""; gira = false; }
+  document.addEventListener("touchstart", function (e) { su = !gira && e.touches.length === 1 && scrollY <= 0 && !$("sheet").open && !e.target.closest("#nav"); tira = 0; if (su) { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; b.className = "mano"; } }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (!su) return; var dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (scrollY > 0 || !tira && dx > Math.abs(dy)) { su = false; if (tira) via(); return; }
+    tira = Math.max(0, Math.min(1, (dy - 14) / SOGLIA)); pos(tira);
+  }, { passive: true });
+  function fine(e) {
+    if (!su) return; su = false; if (tira < 1 || e.type === "touchcancel") { via(); return; }
+    gira = true; b.className = "gira"; b.style.opacity = 1; b.style.translate = "-50% 0px"; testoB.textContent = "Aggiorno";
+    var t = Date.now(), p = aggiorna() || Promise.resolve();
+    p.then(function () { setTimeout(function () { b.className = "fatto"; testoB.textContent = stato === "ok" ? "Aggiornato" : "Il sito ULMi non risponde"; setTimeout(via, stato === "ok" ? 900 : 2200); }, Math.max(0, 700 - (Date.now() - t))); });
+  }
+  document.addEventListener("touchend", fine, { passive: true }); document.addEventListener("touchcancel", fine, { passive: true });
+})();
 /* ---------- avvio ---------- */
 D = leggi("dati", null); disegna();
 (D ? Promise.resolve() : fetch("data.json").then(function (r) { return r.json(); }).then(function (j) { D = j; disegna(); }).catch(function () { })).then(aggiorna);

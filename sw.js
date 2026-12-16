@@ -1,6 +1,6 @@
 /* Tiene una copia dell'app sul telefono, cosi' si apre anche senza rete.
    App: prima la rete, se non risponde in 3 secondi la copia. Stemmi: prima la copia. Risultati: sempre dalla rete. */
-var C = "inverno-v3";
+var C = "inverno-v4";
 var BASE = ["./", "app.css", "app.js", "data.json", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "sofia.woff2", "sofia-stretto.woff2"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(BASE.map(function (u) { return new Request(u, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf("inverno-") === 0 && x !== C; }).map(function (x) { return caches.delete(x); })); }).then(function () { return self.clients.claim(); })); });
