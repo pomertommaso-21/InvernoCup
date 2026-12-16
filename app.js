@@ -1,5 +1,5 @@
 "use strict";
-var VERSIONE = "2026-12-16.1";
+var VERSIONE = "2026-12-16.2";
 /* Da dove arrivano i dati: il sito ULMi li pubblica in forma leggibile dalle app.
    Se il torneo cambia anno, basta cambiare TORNEO e le squadre qui sotto. */
 var ULMI = "https://ulmilano.it/wp-json/sportspress/v2/", TORNEO = 187, MEDIA = "https://ulmilano.it/wp-content/media/";
@@ -26,6 +26,10 @@ function leggi(k, v) { try { var x = localStorage.getItem("ic-" + k); return x =
 function scrivi(k, v) { try { localStorage.setItem("ic-" + k, JSON.stringify(v)); } catch (e) { } }
 var S = { sq: leggi("sq", 7208), tab: "home", vista: "gg", g: 0, larga: leggi("larga", false), gioc: "gol", filtro: 0, filtroP: 0 };
 if (!SQ[S.sq]) S.sq = 7208;
+/* pezzi della nuova grafica: 1 acceso, 0 torna a com'era nella versione 2026-12-16.1 */
+var N = { stemmi: 1, eroe: 1, partite: 1, classifica: 1, giocatori: 1, scheda: 1, confronto: 1 };
+/* quanto ingrandire ogni stemma nel suo cerchio */
+var ZOOM = { 7206: 1.62, 7204: 1.4, 7205: 1.24, 6124: 1.12, 7207: 1.14, 7209: 1.08, 6120: 1.16, 4322: 1.17, 7208: 1.05 };
 var D = null, stato = "carico";
 
 /* ---------- utilita' ---------- */
@@ -56,7 +60,7 @@ function gioc(id) { return pulisci(D.pl[id] || "Giocatore"); }
 function stemma(t) {
   var q = SQ[t] || { n: nome(t), c: "#566B7B" };
   var ini = q.n.split(/[\s]+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase();
-  return '<span class="st' + (q.f ? "" : " pad") + '" style="--c:' + q.c + '" aria-hidden="true"><i>' + esc(ini) + "</i>" +
+  return '<span class="st' + (q.f ? "" : " pad") + '" style="--c:' + q.c + (N.stemmi && ZOOM[t] ? ";--z:" + ZOOM[t] : "") + '" aria-hidden="true"><i>' + esc(ini) + "</i>" +
     (q.l ? '<img src="' + MEDIA + q.l + "-150x150." + (q.e || "png") + '" alt="" decoding="async" onload="this.className=\'ok\'" onerror="this.remove()">' : "") + "</span>";
 }
 function esito(e, t) { if (!giocata(e)) return ""; var m = e.h === t ? e.hs - e.as : e.as - e.hs; return m > 0 ? "V" : m < 0 ? "P" : "N"; }
@@ -110,12 +114,12 @@ function testo(h) { return new DOMParser().parseFromString(h, "text/html").body.
 
 /* ---------- conti ---------- */
 /* regolamento Inverno Cup: punti, poi vittorie, differenza reti, gol fatti, gol subiti, scontro diretto */
-function classifica() {
+function classifica(fino) {
   var T = {};
   D.ev.forEach(function (e) {
     if (e.day > GIORNATE) return;
     [e.h, e.a].forEach(function (t) { T[t] = T[t] || { t: t, g: 0, v: 0, n: 0, p: 0, gf: 0, gs: 0, pt: 0, tot: 0, fm: [] }; T[t].tot++; });
-    if (!giocata(e)) return;
+    if (!giocata(e) || fino && e.date >= fino) return;
     [[e.h, e.hs, e.as], [e.a, e.as, e.hs]].forEach(function (x) {
       var r = T[x[0]], s = x[1] > x[2] ? "V" : x[1] < x[2] ? "P" : "N";
       r.g++; r.gf += x[1]; r.gs += x[2]; r[s.toLowerCase()]++; r.pt += s === "V" ? 3 : s === "N" ? 1 : 0; r.fm.push([e.date, s]);
@@ -151,7 +155,19 @@ function rigaP(e, o) {
 }
 function blocco(t, dentro, link) { return '<section class="blocco"><header><h2>' + t + "</h2>" + (link || "") + "</header>" + dentro + "</section>"; }
 var CREPA = '<tr class="crepa" aria-hidden="true"><td colspan="11"><svg viewBox="0 0 400 20" preserveAspectRatio="none"><path class="su" d="M0 0H400V8L372 13 338 5 291 15 254 7 226 11 171 4 128 16 84 8 37 14 0 6z"/><path class="giu" d="M400 20H0V6L37 14 84 8 128 16 171 4 226 11 254 7 291 15 338 5 372 13 400 8z"/><path class="li" d="M0 6 37 14 84 8 128 16 171 4 226 11 254 7 291 15 338 5 372 13 400 8"/></svg></td></tr>';
+function mosse() { var u = D.ev.filter(giocata).map(function (e) { return e.date; }).sort().slice(-1)[0], x = {}; if (!u) return x; var l = new Date(u); l.setDate(l.getDate() - (l.getDay() + 6) % 7); var k = l.getFullYear() + "-" + due(l.getMonth() + 1) + "-" + due(l.getDate()); classifica(k).forEach(function (r) { x[r.t] = r.pos; }); return x; }
+function tabella2(C, solo) {
+  var M = mosse(), vede = function (n) { return !solo || solo.indexOf(n) >= 0; }, h = '<div class="t2">' + (vede(IN_ICE) ? '<div class="zona ice"><p class="zt">Ice League</p>' : '<div class="zona frost"><p class="zt" style="padding-top:0">Frost League</p>');
+  C.forEach(function (r) {
+    if (!vede(r.pos)) return;
+    if (r.pos === IN_ICE + 1 && vede(IN_ICE)) { var a = C[IN_ICE - 1], g = a.pt - r.pt; h += '</div><div class="taglio">' + crepa("var(--ice-f)") + "<span>" + (g ? "La 6ª è a " + (g === 1 ? "1 punto" : g + " punti") : "5ª e 6ª a pari punti") + '</span></div><div class="zona frost"><p class="zt">Frost League</p>'; }
+    var m = (M[r.t] || r.pos) - r.pos;
+    h += '<a class="rg' + (r.t === S.sq ? " io" : "") + (r.pos === 1 ? " capo" : "") + '" href="#squadra-' + r.t + '" style="--c:' + col(r.t) + '"><span class="ps">' + r.pos + '<i class="' + (m > 0 ? "su" : m < 0 ? "giu" : "") + '" aria-label="' + (m ? (m > 0 ? "salita di " : "scesa di ") + Math.abs(m) : "stabile") + '">' + (m ? Math.abs(m) : "") + "</i></span>" + stemma(r.t) + '<span class="nn">' + esc(nome(r.t)) + '<span class="pun">' + r.fm.map(function (x) { return '<i class="' + x + '"></i>'; }).join("") + '</span></span><span class="dd">' + (r.dr > 0 ? "+" : "") + String(r.dr).replace("-", "−") + "<small>" + r.g + ' gare</small></span><b class="pp">' + r.pt + "</b></a>";
+  });
+  return h + "</div></div>";
+}
 function tabella(C, larga, solo) {
+  if (N.classifica && !larga) return tabella2(C, solo);
   var H = larga ? ["G", "V", "N", "P", "GF", "GS", "DR"] : ["G", "DR"], dk = { G: "g", V: "v", N: "n", P: "p", GF: "gf", GS: "gs", DR: "dr" };
   var esteso = { G: "Giocate", V: "Vinte", N: "Pareggiate", P: "Perse", GF: "Gol fatti", GS: "Gol subiti", DR: "Differenza reti" };
   var largo = window.innerWidth >= 860;
@@ -172,6 +188,26 @@ function rigaG(g, pos, valore, sotto) {
 }
 function pres(n) { return n === 1 ? "1 presenza" : n + " presenze"; }
 
+function crepa(c) { return '<svg class="cr" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path fill="' + c + '" d="M0 0H400V11L366 24 331 9 286 29 247 13 219 20 163 4 121 30 78 14 35 25 0 9z"/><path class="lin" d="M0 9 35 25 78 14 121 30 163 4 219 20 247 13 286 29 331 9 366 24 400 11"/></svg>'; }
+function crepaV(c) { return '<svg class="crv" viewBox="0 0 34 400" preserveAspectRatio="none" aria-hidden="true"><path fill="' + c + '" d="M0 0V400H11L24 366 9 331 29 286 13 247 20 219 4 163 30 121 14 78 25 35 9 0z"/><path class="lin" d="M9 0 25 35 14 78 30 121 4 163 20 219 13 247 29 286 9 331 24 366 11 400"/></svg>'; }
+function col(t) { return (SQ[t] || { c: "#34424F" }).c; }
+function spezza(t) { return esc(nome(t)).replace(" ", "<br>"); }
+function banda(t, dentro) { return '<div class="banda' + (t === S.sq ? " mia" : "") + '" style="background:' + col(t) + '">' + '<div class="dentro riga">' + stemma(t) + '<span class="nm">' + spezza(t) + "</span>" + (dentro || "") + "</div></div>"; }
+function palle(n) { return '<span class="palle" aria-label="' + n + ' gol">' + "<i></i>".repeat(n) + "</span>"; }
+function q0(t, e) { return col(N.eroe && e ? e.h : t); }
+function breve(id) { return gioc(id).split(" ").slice(0, /^(De|Di|D’|El|La) /.test(gioc(id)) ? 2 : 1).join(" "); }
+function rigaP2(e, o) {
+  o = o || {}; var g = giocata(e), d = dt(e), ad = adesso(), vecchia = !g && ad - d > 3 * 864e5, es = g ? Math.sign(e.hs - e.as) : 0;
+  function lato(t, av, per) {
+    var L = (e.pf[t] || []).filter(function (p) { return p[2]; }).sort(function (a, b) { return b[2] - a[2]; }).map(function (p) { return esc(breve(p[0])) + (p[2] > 1 ? " <b>" + p[2] + "</b>" : ""); })
+      .concat((e.pf[av] || []).filter(function (p) { return p[5]; }).map(function (p) { return esc(breve(p[0])) + " (aut.)"; }));
+    return '<div class="l' + (per ? " perde" : "") + (t === S.sq ? " mia" : "") + '">' + stemma(t) + '<span class="nq">' + esc(nome(t)) + "</span>" + (L.length ? "<small>" + L.join(", ") + "</small>" : "") + "</div>";
+  }
+  var m = g ? '<span class="ris"><b' + (es < 0 ? ' class="perde"' : "") + ">" + e.hs + "</b><i></i><b" + (es > 0 ? ' class="perde"' : "") + ">" + e.as + "</b></span>" : vecchia ? '<span class="att">Da giocare</span>' : '<span class="ris ora">' + ora(e) + "</span>";
+  var sotto = vecchia ? "era " + gm(d) : (o.data === false ? "" : gm(d) + "<br>") + (CAMPI[e.venue] || "");
+  var t = es > 0 ? "90deg," + col(e.h) : es < 0 ? "270deg," + col(e.a) : "";
+  return '<a class="q2' + (t ? " vin" : "") + '"' + (t ? ' style="--dir:' + t.split(",")[0] + ";--v:" + t.split(",")[1] + '"' : "") + ' href="#partita-' + e.id + '">' + lato(e.h, e.a, es < 0) + '<div class="m">' + m + "<span>" + sotto + "</span></div>" + lato(e.a, e.h, es > 0) + "</a>";
+}
 /* ---------- schermate ---------- */
 var V = {};
 V.home = function () {
@@ -180,7 +216,12 @@ V.home = function () {
   var ult = M.filter(giocata).slice(-1)[0], prot = pross || ult, d = prot && dt(prot);
   var freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   var h = '<section class="eroe"><div class="dentro"><div class="cima"><button class="cambia" data-vai="#scegli" aria-label="Cambia squadra, ora ' + esc(nome(t)) + '">' + stemma(t) + esc(nome(t)) + freccia + '</button><button class="giro' + (inCorso ? " gira" : "") + '" data-fai="aggiorna" aria-label="Aggiorna i dati"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5"/></svg></button></div>';
-  if (prot) {
+  S.tinta = q0(t, prot);
+  if (prot && N.eroe) {
+    var cima = h.slice(h.indexOf('<div class="cima">'));
+    h = '<section class="scontro"><a class="bande' + (pross ? "" : " fin") + '" href="#partita-' + prot.id + '">' + banda(prot.h, pross ? "" : '<b class="t">' + prot.hs + "</b>") + crepa(col(prot.h)) + crepaV(col(prot.h)) + banda(prot.a, pross ? "" : '<b class="t">' + prot.as + "</b>") + '</a><div class="dentro sopraB">' + cima + '</div></section><div class="dentro info"><a class="quandoB" href="#partita-' + prot.id + '"><b>' + ora(prot) + "</b><span><strong>" + mai(GG[d.getDay()].slice(0, 3)) + " " + gm(d) + "</strong><br>" + (CAMPI[prot.venue] || "") + "</span><em>" + (pross ? tra(d) || "ora" : "finita") + "</em></a>" +
+      '<div class="statoB"><div><b>' + r.pos + "ª</b>zona " + (r.pos <= IN_ICE ? "Ice" : "Frost") + "</div><div><b>" + r.pt + "</b>punti in " + r.g + " gare</div><div>" + forma(r.fm) + "ultime partite</div></div></div><section><div>";
+  } else if (prot) {
     h += '<div class="fila"><a class="sfida" href="#partita-' + prot.id + '"><p class="quando">' + (pross ? "Prossima partita, <b>" + (tra(d) || "ora") + "</b>" : "Ultima partita") + "</p>" +
       [prot.h, prot.a].map(function (x, i) { return '<div class="nome' + (x === t ? " mia" : "") + '">' + stemma(x) + "<span>" + esc(nome(x)) + (pross ? "" : " " + (i ? prot.as : prot.hs)) + "</span></div>"; }).join("") +
       '<p class="quando">' + mai(lungo(d)) + " alle " + ora(prot) + ", " + (CAMPI[prot.venue] || "campo da definire") + "</p></a>";
@@ -229,7 +270,7 @@ function giornata() {
   var conta = {}; E.forEach(function (e) { var k = e.date.slice(0, 10); conta[k] = (conta[k] || 0) + 1; });
   var base = Object.keys(conta).sort(function (a, b) { return conta[b] - conta[a]; })[0];
   if (!base) return '<p class="vuoto">Nessuna partita in questa giornata.</p>';
-  return '<p class="giorno">' + mai(lungo(new Date(base + "T12:00:00"))) + "<span>" + (q.length ? gol + " gol in " + (q.length === 1 ? "1 partita" : q.length + " partite") : "da giocare") + '</span></p><div class="foglio griglia">' + E.map(function (e) { return rigaP(e, { data: e.date.slice(0, 10) !== base }); }).join("") + "</div>" +
+  return '<p class="giorno">' + mai(lungo(new Date(base + "T12:00:00"))) + "<span>" + (q.length ? gol + " gol in " + (q.length === 1 ? "1 partita" : q.length + " partite") : "da giocare") + '</span></p><div class="' + (N.partite ? "pile" : "foglio griglia") + '">' + E.map(function (e) { return (N.partite ? rigaP2 : rigaP)(e, { data: e.date.slice(0, 10) !== base }); }).join("") + "</div>" +
     (q.length && q.length < E.length ? '<p class="nota">Il puntino segna le giornate con partite ancora da giocare.</p>' : "");
 }
 function calendario() {
@@ -237,7 +278,7 @@ function calendario() {
   function gruppi(L, inv) {
     var G = {}; L.forEach(function (e) { (G[e.date.slice(0, 10)] = G[e.date.slice(0, 10)] || []).push(e); });
     var K = Object.keys(G).sort(); if (inv) K.reverse();
-    return K.map(function (k) { var g = G[k], dd = g.map(function (e) { return e.day; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); return '<p class="giorno">' + mai(lungo(new Date(k + "T12:00:00"))) + "<span>" + dd.join(" e ") + 'ª giornata</span></p><div class="foglio griglia">' + g.map(function (e) { return rigaP(e, { data: false, di: S.filtroP }); }).join("") + "</div>"; }).join("");
+    return K.map(function (k) { var g = G[k], dd = g.map(function (e) { return e.day; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); return '<p class="giorno">' + mai(lungo(new Date(k + "T12:00:00"))) + "<span>" + dd.join(" e ") + 'ª giornata</span></p><div class="' + (N.partite ? "pile" : "foglio griglia") + '">' + g.map(function (e) { return (N.partite ? rigaP2 : rigaP)(e, { data: false, di: S.filtroP }); }).join("") + "</div>"; }).join("");
   }
   var fut = E.filter(function (e) { return !giocata(e) && ad - dt(e) < 3 * 864e5; }), sosp = E.filter(function (e) { return !giocata(e) && ad - dt(e) >= 3 * 864e5; }), fatte = E.filter(giocata);
   if (fut.length) h += '<section class="blocco"><h2>Da giocare</h2>' + gruppi(fut) + "</section>";
@@ -266,7 +307,10 @@ V.giocatori = function () {
   var h = '<div class="dentro stretto"><h1 class="titolo">Giocatori</h1><div class="segm" role="group" aria-label="Classifica giocatori">' + [["gol", "Marcatori"], ["car", "Cartellini"]].map(function (x) { return '<button data-gioc="' + x[0] + '" aria-pressed="' + (S.gioc === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><div class="filtro"><select id="fg" aria-label="Squadra">' + opzioni(S.filtro) + '</select></div><div style="margin-top:14px">';
   if (S.gioc === "gol") {
     G = G.filter(function (g) { return g.gol; }).sort(perGol);
-    h += '<div class="foglio">' + (G.map(function (g) { return rigaG(g, G.filter(function (x) { return x.gol > g.gol; }).length + 1, '<span class="q">' + g.gol + "</span>", esc(nome(g.t)) + ", " + pres(g.pr)); }).join("") || '<p class="vuoto">Nessun gol registrato.</p>') + "</div>";
+    var Gt = G; if (N.giocatori && G.length > 3) {
+      h += '<div class="podio">' + G.slice(0, 3).map(function (g, i) { var q = SQ[g.t] || { c: "#34424F", d: "#fff" }; return '<a class="fig f' + (i + 1) + '" style="--c:' + q.c + ";--d:" + q.d + '" href="#squadra-' + g.t + '"><span class="num" aria-hidden="true">' + (/^0*$/.test(g.nu) ? "" : esc(g.nu)) + "</span>" + stemma(g.t) + '<b class="go">' + g.gol + "<small>gol</small></b><span class=\"chi\">" + esc(gioc(g.id)) + "</span><span class=\"dq\">" + esc(nome(g.t)) + ", " + pres(g.pr) + "</span></a>"; }).join("") + "</div>"; Gt = G.slice(3);
+    }
+    h += '<div class="foglio">' + (Gt.map(function (g) { return rigaG(g, G.filter(function (x) { return x.gol > g.gol; }).length + 1, '<span class="q">' + g.gol + "</span>", esc(nome(g.t)) + ", " + pres(g.pr)); }).join("") || '<p class="vuoto">Nessun gol registrato.</p>') + "</div>";
   } else {
     G = G.filter(function (g) { return g.gi || g.ro; }).sort(function (a, b) { return b.ro - a.ro || b.gi - a.gi || gioc(a.id).localeCompare(gioc(b.id)); });
     h += '<div class="foglio senza">' + (G.map(function (g) { return rigaG(g, "", '<span class="cart" aria-label="' + g.gi + " gialli, " + g.ro + ' rossi">' + '<i class="ca"></i>'.repeat(g.gi) + '<i class="ca r"></i>'.repeat(g.ro) + "</span>", esc(nome(g.t)) + ", " + pres(g.pr)); }).join("") || '<p class="vuoto">Nessun cartellino.</p>') + "</div>" + '<p class="nota">Al quinto giallo si salta la partita successiva. Il conto riparte da zero nella seconda fase.</p>';
@@ -282,12 +326,13 @@ F.partita = function (id) {
   var e = D.ev.find(function (x) { return x.id === id; }); if (!e) return "";
   var g = giocata(e), d = dt(e), C = classifica(), ad = adesso();
   var h = sopra((e.day ? e.day + "ª giornata, " : "") + lungo(d) + (g ? "" : " alle " + ora(e)) + (CAMPI[e.venue] ? ", " + CAMPI[e.venue] : "")) + '<div class="corpo"><div class="tab">' + [[e.h, e.hs, e.as], [e.a, e.as, e.hs]].map(function (x) { return '<a href="#squadra-' + x[0] + '"' + (g && x[1] < x[2] ? ' class="perde"' : "") + ">" + stemma(x[0]) + "<span>" + esc(nome(x[0])) + '</span><span class="t">' + (g ? x[1] : "") + "</span></a>"; }).join("") + "</div>";
+  if (N.scheda) h = '<div class="scontro sch"><div class="bande">' + banda(e.h, g ? '<b class="t' + (e.hs < e.as ? " perde" : "") + '">' + e.hs + "</b>" : "") + crepa(col(e.h)) + banda(e.a, g ? '<b class="t' + (e.as < e.hs ? " perde" : "") + '">' + e.as + "</b>" : "") + '</div></div><button class="chiudi sul" data-fai="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="corpo"><p class="dataS"><b>' + mai(lungo(d)) + (g ? "" : ", " + ora(e)) + "</b><br>" + (e.day ? e.day + "ª giornata, " : "") + (CAMPI[e.venue] || "") + "</p>";
   if (g && senzaTab(e)) h += '<div class="foglio"><p class="vuoto">Marcatori e formazioni non sono ancora sul sito ULMi. Compariranno qui da soli quando li pubblicano.</p></div>';
   else if (g) {
     var lato = function (t, o, f) { return "<div><h3>" + stemma(t) + esc(nome(t)) + "</h3>" + f(t, o) + "</div>"; };
     h += blocco("Marcatori", '<div class="foglio lati">' + [[e.h, e.a, e.hs], [e.a, e.h, e.as]].map(function (x) { return lato(x[0], x[1], function (t, o) {
       var L = (e.pf[t] || []).filter(function (p) { return p[2]; }).sort(function (a, b) { return b[2] - a[2]; }), A = (e.pf[o] || []).filter(function (p) { return p[5]; }), s = 0;
-      var li = L.map(function (p) { s += p[2]; return "<li><span>" + esc(gioc(p[0])) + '</span><span class="x">' + p[2] + "</span></li>"; }).join("") + A.map(function (p) { s += p[5]; return "<li><span>" + esc(gioc(p[0])) + '<small>autogol</small></span><span class="x">' + p[5] + "</span></li>"; }).join("");
+      var li = L.map(function (p) { s += p[2]; return "<li><span>" + esc(gioc(p[0])) + (N.scheda ? palle(p[2]) + "</span></li>" : '</span><span class="x">' + p[2] + "</span></li>"); }).join("") + A.map(function (p) { s += p[5]; return "<li><span>" + esc(gioc(p[0])) + '<small>autogol</small></span><span class="x">' + p[5] + "</span></li>"; }).join("");
       return li || x[2] ? "<ul>" + li + "</ul>" + (s < x[2] ? "<small>" + (x[2] - s === 1 ? "1 gol" : x[2] - s + " gol") + " senza marcatore</small>" : "") : "<small>Nessun gol</small>"; }); }).join("") + "</div>");
     if ([e.h, e.a].some(function (t) { return (e.pf[t] || []).some(function (p) { return p[3] || p[4]; }); }))
       h += blocco("Cartellini", '<div class="foglio lati">' + [e.h, e.a].map(function (t) { return lato(t, 0, function () { return "<ul>" + (e.pf[t] || []).filter(function (p) { return p[3] || p[4]; }).map(function (p) { return "<li><span>" + esc(gioc(p[0])) + '</span><span class="cart" style="margin-left:auto" aria-label="' + p[3] + " gialli, " + p[4] + ' rossi">' + '<i class="ca"></i>'.repeat(p[3]) + '<i class="ca r"></i>'.repeat(p[4]) + "</span></li>"; }).join("") + "</ul>"; }); }).join("") + "</div>");
@@ -297,7 +342,15 @@ F.partita = function (id) {
     var A = C.find(function (r) { return r.t === e.h; }), B = C.find(function (r) { return r.t === e.a; }), G = giocatori();
     var media = function (r, k) { return r.g ? (r[k] / r.g).toFixed(1).replace(".", ",") : "–"; };
     var bomb = function (t) { var m = G.filter(function (x) { return x.t === t && x.gol; }).sort(perGol)[0]; return m ? esc(gioc(m.id)) + ", " + m.gol : "–"; };
-    if (A && B) h += blocco("A confronto", '<div class="foglio"><table class="conf"><tbody>' + [["Posizione", A.pos + "ª", B.pos + "ª"], ["Punti", A.pt, B.pt], ["Partite giocate", A.g, B.g], ["Gol fatti a partita", media(A, "gf"), media(B, "gf")], ["Gol subiti a partita", media(A, "gs"), media(B, "gs")], ["Ultime partite", forma(A.fm), forma(B.fm)], ["Miglior marcatore", bomb(e.h), bomb(e.a), 1]].map(function (x) { return "<tr><td" + (x[3] ? ' class="pic"' : "") + ">" + x[1] + "</td><th>" + x[0] + "</th><td" + (x[3] ? ' class="pic"' : "") + ">" + x[2] + "</td></tr>"; }).join("") + "</tbody></table></div>");
+    if (A && B && N.confronto) {
+      var num = function (r, k) { return r.g ? r[k] / r.g : 0; };
+      h += blocco("A confronto", '<div class="foglio cfr">' + [["Punti", A.pt, B.pt, 0], ["Gol fatti a partita", num(A, "gf"), num(B, "gf"), 1], ["Gol subiti a partita", num(A, "gs"), num(B, "gs"), 1]].map(function (x) {
+        var mx = Math.max(x[1], x[2]) || 1, f = function (v) { return x[3] ? v.toFixed(1).replace(".", ",") : v; };
+        return '<div class="cf"><p><b>' + f(x[1]) + "</b>" + x[0] + "<b>" + f(x[2]) + '</b></p><div class="bb"><span><i style="width:' + x[1] / mx * 100 + "%;--b:" + col(e.h) + '"></i></span><span><i style="width:' + x[2] / mx * 100 + "%;--b:" + col(e.a) + '"></i></span></div></div>'; }).join("") +
+        '<div class="cf due"><div>' + A.pos + "ª in classifica<br>" + forma(A.fm) + "</div><div>" + B.pos + "ª in classifica<br>" + forma(B.fm) + "</div></div></div>");
+      var bm = function (t) { var m = G.filter(function (x) { return x.t === t && x.gol; }).sort(perGol)[0]; if (!m) return ""; var q = SQ[t]; return '<a class="fig" style="--c:' + q.c + ";--d:" + q.d + '" href="#squadra-' + t + '"><span class="num" aria-hidden="true">' + (/^0*$/.test(m.nu) ? "" : esc(m.nu)) + "</span>" + stemma(t) + '<b class="go">' + m.gol + '<small>gol</small></b><span class="chi">' + esc(gioc(m.id)) + "</span></a>"; };
+      h += blocco("Da tenere d’occhio", '<div class="podio due">' + bm(e.h) + bm(e.a) + "</div>");
+    } else if (A && B) h += blocco("A confronto", '<div class="foglio"><table class="conf"><tbody>' + [["Posizione", A.pos + "ª", B.pos + "ª"], ["Punti", A.pt, B.pt], ["Partite giocate", A.g, B.g], ["Gol fatti a partita", media(A, "gf"), media(B, "gf")], ["Gol subiti a partita", media(A, "gs"), media(B, "gs")], ["Ultime partite", forma(A.fm), forma(B.fm)], ["Miglior marcatore", bomb(e.h), bomb(e.a), 1]].map(function (x) { return "<tr><td" + (x[3] ? ' class="pic"' : "") + ">" + x[1] + "</td><th>" + x[0] + "</th><td" + (x[3] ? ' class="pic"' : "") + ">" + x[2] + "</td></tr>"; }).join("") + "</tbody></table></div>");
   }
   return h + "</div>";
 };
@@ -324,7 +377,7 @@ function disegna() {
   $("nav").innerHTML = '<span class="marchio">Inverno Cup 2026</span>' + [["home", "Home"], ["partite", "Partite"], ["classifica", "Classifica"], ["giocatori", "Giocatori"]].map(function (x) { return '<a href="#' + x[0] + '"' + (x[0] === S.tab ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[x[0]] + "</svg>" + x[1] + "</a>"; }).join("");
   $("main").innerHTML = V[S.tab]();
   document.title = (S.tab === "home" ? "" : mai(S.tab) + ", ") + "Inverno Cup 2026";
-  document.querySelector("meta[name=theme-color]").content = S.tab === "home" ? q.c : getComputedStyle(document.body).backgroundColor;
+  document.querySelector("meta[name=theme-color]").content = S.tab === "home" ? S.tinta || q.c : getComputedStyle(document.body).backgroundColor;
   var w = new Date(D.when), quando = (chiave(w) === chiave(adesso()) ? "oggi" : "il " + w.getDate() + " " + MM[w.getMonth()]) + " alle " + due(w.getHours()) + ":" + due(w.getMinutes());
   $("foot").innerHTML = '<div class="dentro">' + (stato === "fermo" ? '<p class="vecchi">Il sito ULMi non risponde: questi sono i dati letti ' + quando + ".</p>" : "<p>Dati letti " + quando + "</p>") + '<p>Risultati, marcatori e stemmi dal <a href="https://ulmilano.it/ulmi-winter-cup/" target="_blank" rel="noopener">sito ULMi</a>. App non ufficiale.</p><p>Versione ' + VERSIONE + "</p></div>";
   var s = $("sheet"), k = scheda ? location.hash : "";
