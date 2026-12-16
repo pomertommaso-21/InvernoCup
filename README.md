@@ -4,6 +4,8 @@ Web app per seguire la Inverno Cup 2026 ULMi: risultati, calendario, classifica,
 
 Indirizzo: https://pomertommaso-21.github.io/InvernoCup/
 
+Link d'invito: https://pomertommaso-21.github.io/InvernoCup/#installa apre l'app con le istruzioni per metterla sulla schermata Home, su iPhone o Android.
+
 Sull'iPhone: apri l'indirizzo in Safari, tocca **Condividi**, poi **Aggiungi alla schermata Home**.
 
 ## Come si aggiorna
@@ -21,6 +23,7 @@ La classifica è calcolata dall'app con l'ordine del regolamento: punti, vittori
 | `sw.js` | Tiene una copia dell'app sul telefono, così si apre anche senza rete |
 | `sofia.woff2`, `sofia-stretto.woff2` | I caratteri (Sofia Sans, licenza libera in `LICENSE-fonts.txt`) |
 | `stemma-*.jpg` | Copia degli stemmi: serve per l'immagine del risultato da condividere e quando il sito ULMi non risponde. Se una squadra cambia stemma va sostituita |
+| `anteprima.jpg` | Immagine che WhatsApp mostra sotto il link |
 | `icon.svg`, `icon-*.png`, `manifest.webmanifest` | Icona e installazione |
 
 ## Cose da sapere per modificarla

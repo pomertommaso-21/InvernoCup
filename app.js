@@ -1,5 +1,5 @@
 "use strict";
-var VERSIONE = "2026-12-16.5";
+var VERSIONE = "2026-12-16.6";
 /* Da dove arrivano i dati: il sito ULMi li pubblica in forma leggibile dalle app.
    Se il torneo cambia anno, basta cambiare TORNEO e le squadre qui sotto. */
 var ULMI = "https://ulmilano.it/wp-json/sportspress/v2/", TORNEO = 187, MEDIA = "https://ulmilano.it/wp-content/media/";
@@ -422,6 +422,38 @@ F.scegli = function () {
   return '<div class="sopra"><span>Quale squadra segui?</span><button class="chiudi" data-fai="chiudi" aria-label="Chiudi">' + ICO.chiudi + '</button></div><div class="corpo"><div class="foglio scelta">' + Object.keys(SQ).map(Number).sort(function (a, b) { return nome(a).localeCompare(nome(b)); }).map(function (t) { return '<button data-sq="' + t + '" aria-pressed="' + (t === S.sq) + '">' + stemma(t) + esc(nome(t)) + "</button>"; }).join("") + '</div><p class="nota">La prima pagina e il colore dell’app seguono la squadra scelta.</p></div>';
 };
 
+/* ---------- invito: come metterla sulla schermata Home (si apre con #installa) ---------- */
+var UA = navigator.userAgent;
+S.tel = /Android/i.test(UA) ? "android" : "iphone";
+function daHome() { return !!(navigator.standalone || window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+function rifaiInvito() { if (location.hash === "#installa" && $("sheet").open) $("sheetBody").innerHTML = F.installa(); }
+/* su Android il telefono puo' proporre l'installazione con un tasto solo */
+addEventListener("beforeinstallprompt", function (e) { if (location.hash === "#installa") e.preventDefault(); S.inst = e; rifaiInvito(); });
+addEventListener("appinstalled", function () { S.inst = null; S.messa = true; rifaiInvito(); });
+F.installa = function () {
+  var ic = {
+    bussola: '<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>', sito: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.700 4 5.700 4 9s-1 6.300-4 9c-3-2.700-4-5.700-4-9s1-6.300 4-9z"/>',
+    invia: '<path d="M12 14.500V3M8 6.500 12 3l4 3.500M8 10H6.500A1.500 1.500 0 0 0 5 11.500v7A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-7a1.500 1.500 0 0 0-1.500-1.500H16"/>',
+    piu: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>', ok: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', punti: '<path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="3.400"/>', giu: '<path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14"/>'
+  };
+  var P = S.tel === "iphone" ? [
+    ["bussola", "Apri questa pagina in Safari", "Se sei arrivato da WhatsApp e vedi l’icona della bussola, toccala."],
+    ["invia", "Tocca Condividi", "È il quadrato con la freccia in su. Se non lo vedi, tocca prima il pulsante del menu accanto all’indirizzo."],
+    ["piu", "Tocca Aggiungi alla schermata Home", "È più in basso nell’elenco: scorri fino a trovarlo."],
+    ["ok", "Tocca Aggiungi", "Lascia attivo “Apri come app web”."]
+  ] : [
+    ["sito", "Apri questa pagina in Chrome", "Se sei arrivato da WhatsApp, tocca i tre puntini e scegli di aprirla in Chrome."],
+    ["punti", "Tocca i tre puntini", "Sono a destra dell’indirizzo."],
+    ["piu", "Tocca Installa e crea scorciatoia", "Su alcuni telefoni si chiama “Aggiungi a schermata Home”."],
+    ["giu", "Tocca Installa", "L’icona compare tra le tue app."]
+  ];
+  var h = '<div class="sopra"><span></span><button class="chiudi" data-fai="chiudi" aria-label="Chiudi">' + ICO.chiudi + '</button></div><div class="corpo invito"><div class="inv"><img src="icon-192.png" alt="" width="72" height="72"><div><h1>Mettila sulla schermata Home</h1><p>Si apre come un’app e si aggiorna da sola.</p></div></div>';
+  if (S.messa) return h + '<div class="foglio"><p class="vuoto"><b>Fatto.</b> Trovi Inverno Cup tra le tue app.</p></div></div>';
+  h += '<div class="segm" role="group" aria-label="Il tuo telefono">' + [["iphone", "iPhone"], ["android", "Android"]].map(function (x) { return '<button data-tel="' + x[0] + '" aria-pressed="' + (S.tel === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+  if (S.tel === "android" && S.inst) h += '<button class="bot" data-fai="installa">Installa adesso</button><p class="nota">Oppure a mano:</p>';
+  return h + '<ol class="foglio passi">' + P.map(function (x, i) { return "<li><b>" + (i + 1) + "</b><span><strong>" + x[1] + "</strong><small>" + x[2] + '</small></span><svg viewBox="0 0 24 24" aria-hidden="true">' + ic[x[0]] + "</svg></li>"; }).join("") + '</ol><button class="bot lieve" data-fai="chiudi">Guarda prima l’app</button></div>';
+};
+
 /* ---------- immagine da condividere (formato storia, 1080 x 1920) ---------- */
 function immagine(e) {
   var c = document.createElement("canvas"); c.width = 1080; c.height = 1920; var x = c.getContext("2d"), meta = 830;
@@ -468,6 +500,7 @@ function disegna() {
   if (V[nomeS]) { S.tab = nomeS; S.pid = S.tid = 0; }
   else if (pc() && nomeS === "partita") { var e = D.ev.find(function (x) { return x.id === id; }); S.tab = "partite"; if (e) { S.pid = id; S.g = e.day; } }
   else if (pc() && nomeS === "squadra") { S.tab = "squadre"; S.tid = id; }
+  else if (nomeS === "installa" && daHome()) history.replaceState({ d: 0 }, "", "#" + S.tab);
   else if (F[nomeS]) scheda = F[nomeS](id);
   var w = new Date(D.when), quando = (chiave(w) === chiave(adesso()) ? "oggi" : "il " + w.getDate() + " " + MM[w.getMonth()]) + " alle " + due(w.getHours()) + ":" + due(w.getMinutes());
   $("nav").innerHTML = '<span class="marchio">Inverno Cup <b>2026</b></span>' + SEZIONI.map(function (x) { return '<a href="#' + x[0] + '"' + (x[0] === S.tab ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[x[0]] + "</svg>" + x[1] + "</a>"; }).join("") +
@@ -508,6 +541,8 @@ document.addEventListener("click", function (ev) {
   else if (x.fai === "chiudi") chiudi();
   else if (x.fai === "aggiorna") aggiorna();
   else if (x.fai === "condividi") condividi(+x.id);
+  else if (x.fai === "installa" && S.inst) { S.inst.prompt(); S.inst = null; }
+  else if (x.tel) { S.tel = x.tel; rifaiInvito(); }
   else if (x.sq) { S.sq = +x.sq; scrivi("sq", S.sq); S.tab = "home"; history.replaceState({ d: 0 }, "", "#home"); disegna(); scrollTo(0, 0); }
   else if (x.vista) { S.vista = x.vista; suPartite(); disegna(); }
   else if (x.g) cambiaG(+x.g);
@@ -534,7 +569,7 @@ var eraPc = pc(); addEventListener("resize", function () { if (pc() !== eraPc) {
 /* ---------- tirare giu' per aggiornare ---------- */
 /* Solo nell'app sulla schermata Home: nel browser questo gesto c'e' gia' e ricarica la pagina. */
 (function () {
-  if (!(navigator.standalone || window.matchMedia && matchMedia("(display-mode: standalone)").matches)) return;
+  if (!daHome()) return;
   document.documentElement.classList.add("app");
   var b = document.createElement("div"), SOGLIA = 120, y0 = 0, x0 = 0, su = false, tira = 0, gira = false;
   b.id = "tira"; b.setAttribute("role", "status"); b.innerHTML = "<i></i><span></span>"; document.body.appendChild(b);

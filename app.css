@@ -529,3 +529,14 @@ abbr{text-decoration:none}
   .sch .bande .fac{display:block;margin-left:auto;text-align:right;font-size:14px;color:#ffffffd9}.sch .bande .fac b{display:block;font:900 54px/.95 var(--num);color:#fff}.sch .bande .banda:last-child .fac{margin:0 auto 0 0;text-align:left}
 }}
 @media (min-width:1000px) and (max-width:1120px){.t2.piena .rg{gap:7px;grid-template-columns:32px 34px minmax(100px,1fr) 86px repeat(7,25px) 40px minmax(40px,90px) 24px;padding-inline:8px 12px}.piena .rg .st{--s:34px}.piena .pun i{width:11px}.tes .arr{white-space:nowrap;overflow:hidden}}
+/* invito */
+.invito{padding-top:0}
+.inv{display:flex;gap:15px;align-items:center;margin:2px 0 18px}.inv img{border-radius:17px;flex:none;box-shadow:0 0 0 1px #10263a1a}
+.inv h1{font:800 31px/1 var(--num);text-wrap:balance}.inv p{color:var(--brina);margin-top:5px;line-height:1.3}
+.passi{padding:0;margin:14px 0 0;list-style:none}
+.passi li{display:grid;grid-template-columns:30px 1fr 30px;gap:13px;align-items:center;padding:13px 16px}.passi li+li{border-top:1px solid var(--filo)}
+.passi b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 19px/1 var(--num);background:var(--ghiaccio-l);color:var(--ghiaccio)}
+.passi strong{display:block;font-weight:700;font-size:17px;line-height:1.2}.passi small{display:block;font-size:14px;line-height:1.3;color:var(--brina);margin-top:3px}
+.passi svg{width:29px;height:29px;fill:none;stroke:var(--notte);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bot.lieve{background:none;color:var(--sqt);margin-top:8px}
+.invito .segm{max-width:none}
