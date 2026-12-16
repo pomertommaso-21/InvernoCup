@@ -25,6 +25,8 @@ La classifica è calcolata dall'app con l'ordine del regolamento: punti, vittori
 
 ## Cose da sapere per modificarla
 
+- Da 1000 pixel di larghezza in su c'è la disposizione da computer: barra a lato, elenco a sinistra e dettaglio accanto. Sotto c'è quella da telefono, con le schede che salgono dal basso. La soglia è in `pc()` in `app.js` e nei blocchi `@media (min-width:1000px)` di `app.css`.
+- Le scritte grandi scelgono da sole la misura: se cambia il nome di una squadra vanno aggiornati `w` e `w1` in `SQ`.
 - In cima ad `app.js` ci sono il numero del torneo sul sito ULMi (`TORNEO`), le squadre con colori e stemmi (`SQ`), le giornate della prima fase (`GIORNATE`) e quante squadre vanno in Ice League (`IN_ICE`).
 - La seconda fase (Ice League e Frost League) va aggiunta quando ULMi ne pubblica il calendario.
 - A ogni modifica cambia `VERSIONE` in `app.js`.
