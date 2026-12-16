@@ -1,5 +1,5 @@
 "use strict";
-var VERSIONE = "2026-12-16.2";
+var VERSIONE = "2026-12-16.3";
 /* Da dove arrivano i dati: il sito ULMi li pubblica in forma leggibile dalle app.
    Se il torneo cambia anno, basta cambiare TORNEO e le squadre qui sotto. */
 var ULMI = "https://ulmilano.it/wp-json/sportspress/v2/", TORNEO = 187, MEDIA = "https://ulmilano.it/wp-content/media/";
@@ -27,7 +27,7 @@ function scrivi(k, v) { try { localStorage.setItem("ic-" + k, JSON.stringify(v))
 var S = { sq: leggi("sq", 7208), tab: "home", vista: "gg", g: 0, larga: leggi("larga", false), gioc: "gol", filtro: 0, filtroP: 0 };
 if (!SQ[S.sq]) S.sq = 7208;
 /* pezzi della nuova grafica: 1 acceso, 0 torna a com'era nella versione 2026-12-16.1 */
-var N = { stemmi: 1, eroe: 1, partite: 1, classifica: 1, giocatori: 1, scheda: 1, confronto: 1 };
+var N = { stemmi: 1, eroe: 1, partite: 1, classifica: 1, giocatori: 1, scheda: 1, confronto: 1, squadra: 1, moto: 1, condividi: 1 };
 /* quanto ingrandire ogni stemma nel suo cerchio */
 var ZOOM = { 7206: 1.62, 7204: 1.4, 7205: 1.24, 6124: 1.12, 7207: 1.14, 7209: 1.08, 6120: 1.16, 4322: 1.17, 7208: 1.05 };
 var D = null, stato = "carico";
@@ -61,7 +61,7 @@ function stemma(t) {
   var q = SQ[t] || { n: nome(t), c: "#566B7B" };
   var ini = q.n.split(/[\s]+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase();
   return '<span class="st' + (q.f ? "" : " pad") + '" style="--c:' + q.c + (N.stemmi && ZOOM[t] ? ";--z:" + ZOOM[t] : "") + '" aria-hidden="true"><i>' + esc(ini) + "</i>" +
-    (q.l ? '<img src="' + MEDIA + q.l + "-150x150." + (q.e || "png") + '" alt="" decoding="async" onload="this.className=\'ok\'" onerror="this.remove()">' : "") + "</span>";
+    (q.l ? '<img src="' + MEDIA + q.l + "-150x150." + (q.e || "png") + '" alt="" decoding="async" onload="this.className=\'ok\'" onerror="this.onerror=this.remove;this.src=\'stemma-' + t + '.jpg\'">' : "") + "</span>";
 }
 function esito(e, t) { if (!giocata(e)) return ""; var m = e.h === t ? e.hs - e.as : e.as - e.hs; return m > 0 ? "V" : m < 0 ? "P" : "N"; }
 function di(t) { return D.ev.filter(function (e) { return e.h === t || e.a === t; }); }
@@ -191,7 +191,7 @@ function pres(n) { return n === 1 ? "1 presenza" : n + " presenze"; }
 function crepa(c) { return '<svg class="cr" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path fill="' + c + '" d="M0 0H400V11L366 24 331 9 286 29 247 13 219 20 163 4 121 30 78 14 35 25 0 9z"/><path class="lin" d="M0 9 35 25 78 14 121 30 163 4 219 20 247 13 286 29 331 9 366 24 400 11"/></svg>'; }
 function crepaV(c) { return '<svg class="crv" viewBox="0 0 34 400" preserveAspectRatio="none" aria-hidden="true"><path fill="' + c + '" d="M0 0V400H11L24 366 9 331 29 286 13 247 20 219 4 163 30 121 14 78 25 35 9 0z"/><path class="lin" d="M9 0 25 35 14 78 30 121 4 163 20 219 13 247 29 286 9 331 24 366 11 400"/></svg>'; }
 function col(t) { return (SQ[t] || { c: "#34424F" }).c; }
-function spezza(t) { return esc(nome(t)).replace(" ", "<br>"); }
+function spezza(t) { return esc(nome(t)).replace(/ (?=\S{3})/, "<br>").replace(" ", "&nbsp;"); }
 function banda(t, dentro) { return '<div class="banda' + (t === S.sq ? " mia" : "") + '" style="background:' + col(t) + '">' + '<div class="dentro riga">' + stemma(t) + '<span class="nm">' + spezza(t) + "</span>" + (dentro || "") + "</div></div>"; }
 function palle(n) { return '<span class="palle" aria-label="' + n + ' gol">' + "<i></i>".repeat(n) + "</span>"; }
 function q0(t, e) { return col(N.eroe && e ? e.h : t); }
@@ -219,7 +219,8 @@ V.home = function () {
   S.tinta = q0(t, prot);
   if (prot && N.eroe) {
     var cima = h.slice(h.indexOf('<div class="cima">'));
-    h = '<section class="scontro"><a class="bande' + (pross ? "" : " fin") + '" href="#partita-' + prot.id + '">' + banda(prot.h, pross ? "" : '<b class="t">' + prot.hs + "</b>") + crepa(col(prot.h)) + crepaV(col(prot.h)) + banda(prot.a, pross ? "" : '<b class="t">' + prot.as + "</b>") + '</a><div class="dentro sopraB">' + cima + '</div></section><div class="dentro info"><a class="quandoB" href="#partita-' + prot.id + '"><b>' + ora(prot) + "</b><span><strong>" + mai(GG[d.getDay()].slice(0, 3)) + " " + gm(d) + "</strong><br>" + (CAMPI[prot.venue] || "") + "</span><em>" + (pross ? tra(d) || "ora" : "finita") + "</em></a>" +
+    if (N.moto && !S.t0) S.t0 = Date.now();
+    var el = Date.now() - S.t0; h = '<section class="scontro' + (N.moto && el < 1100 ? ' entra" style="--e:-' + el + "ms" : "") + '"><a class="bande' + (pross ? "" : " fin") + '" href="#partita-' + prot.id + '">' + banda(prot.h, pross ? "" : '<b class="t">' + prot.hs + "</b>") + crepa(col(prot.h)) + crepaV(col(prot.h)) + banda(prot.a, pross ? "" : '<b class="t">' + prot.as + "</b>") + '</a><div class="dentro sopraB">' + cima + '</div></section><div class="dentro info"><a class="quandoB" href="#partita-' + prot.id + '"><b>' + ora(prot) + "</b><span><strong>" + mai(GG[d.getDay()].slice(0, 3)) + " " + gm(d) + "</strong><br>" + (CAMPI[prot.venue] || "") + "</span><em>" + (pross ? tra(d) || "ora" : "finita") + "</em></a>" +
       '<div class="statoB"><div><b>' + r.pos + "ª</b>zona " + (r.pos <= IN_ICE ? "Ice" : "Frost") + "</div><div><b>" + r.pt + "</b>punti in " + r.g + " gare</div><div>" + forma(r.fm) + "ultime partite</div></div></div><section><div>";
   } else if (prot) {
     h += '<div class="fila"><a class="sfida" href="#partita-' + prot.id + '"><p class="quando">' + (pross ? "Prossima partita, <b>" + (tra(d) || "ora") + "</b>" : "Ultima partita") + "</p>" +
@@ -326,7 +327,7 @@ F.partita = function (id) {
   var e = D.ev.find(function (x) { return x.id === id; }); if (!e) return "";
   var g = giocata(e), d = dt(e), C = classifica(), ad = adesso();
   var h = sopra((e.day ? e.day + "ª giornata, " : "") + lungo(d) + (g ? "" : " alle " + ora(e)) + (CAMPI[e.venue] ? ", " + CAMPI[e.venue] : "")) + '<div class="corpo"><div class="tab">' + [[e.h, e.hs, e.as], [e.a, e.as, e.hs]].map(function (x) { return '<a href="#squadra-' + x[0] + '"' + (g && x[1] < x[2] ? ' class="perde"' : "") + ">" + stemma(x[0]) + "<span>" + esc(nome(x[0])) + '</span><span class="t">' + (g ? x[1] : "") + "</span></a>"; }).join("") + "</div>";
-  if (N.scheda) h = '<div class="scontro sch"><div class="bande">' + banda(e.h, g ? '<b class="t' + (e.hs < e.as ? " perde" : "") + '">' + e.hs + "</b>" : "") + crepa(col(e.h)) + banda(e.a, g ? '<b class="t' + (e.as < e.hs ? " perde" : "") + '">' + e.as + "</b>" : "") + '</div></div><button class="chiudi sul" data-fai="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="corpo"><p class="dataS"><b>' + mai(lungo(d)) + (g ? "" : ", " + ora(e)) + "</b><br>" + (e.day ? e.day + "ª giornata, " : "") + (CAMPI[e.venue] || "") + "</p>";
+  if (N.scheda) h = '<div class="scontro sch"><div class="bande">' + banda(e.h, g ? '<b class="t' + (e.hs < e.as ? " perde" : "") + '">' + e.hs + "</b>" : "") + crepa(col(e.h)) + banda(e.a, g ? '<b class="t' + (e.as < e.hs ? " perde" : "") + '">' + e.as + "</b>" : "") + '</div></div><button class="chiudi sul" data-fai="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="corpo"><p class="dataS"><b>' + mai(lungo(d)) + (g ? "" : ", " + ora(e)) + "</b><br>" + (e.day ? e.day + "ª giornata, " : "") + (CAMPI[e.venue] || "") + "</p>" + (N.condividi && g ? '<button class="bot cond" data-fai="condividi" data-id="' + e.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.500 7.500 12 3l4.500 4.500M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Condividi il risultato</button>' : "");
   if (g && senzaTab(e)) h += '<div class="foglio"><p class="vuoto">Marcatori e formazioni non sono ancora sul sito ULMi. Compariranno qui da soli quando li pubblicano.</p></div>';
   else if (g) {
     var lato = function (t, o, f) { return "<div><h3>" + stemma(t) + esc(nome(t)) + "</h3>" + f(t, o) + "</div>"; };
@@ -354,9 +355,22 @@ F.partita = function (id) {
   }
   return h + "</div>";
 };
+F.squadra2 = function (t, r, q, G) {
+  var h = '<div style="--sq:' + q.c + ";--sq2:" + q.d + '"><div class="testa"><div class="riga">' + stemma(t) + '<span class="nm">' + spezza(t) + '</span></div><svg class="cr" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path class="pag" d="M400 34H0V9L35 25 78 14 121 30 163 4 219 20 247 13 286 29 331 9 366 24 400 11z"/></svg></div><button class="chiudi sul" data-fai="chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="corpo">';
+  h += '<div class="num4"><div><b>' + r.pos + "ª</b>zona " + (r.pos <= IN_ICE ? "Ice" : "Frost") + "</div><div><b>" + r.pt + "</b>punti in " + r.g + "</div><div><b>" + r.v + "-" + r.n + "-" + r.p + "</b>vinte, pari, perse</div><div><b>" + r.gf + "-" + r.gs + "</b>gol fatti, subiti</div></div>";
+  if (t !== S.sq && SQ[t]) h += '<button class="bot" data-sq="' + t + '">Segui questa squadra</button>';
+  var M = di(t).sort(function (a, b) { return a.day - b.day; }).filter(function (e) { return e.day <= GIORNATE; });
+  h += blocco("Il cammino", '<div class="camm">' + M.map(function (e) { var av = e.h === t ? e.a : e.h, es = esito(e, t); return '<a class="' + (es || "da") + '" href="#partita-' + e.id + '" aria-label="' + e.day + "ª giornata, " + esc(nome(av)) + '">' + stemma(av) + "<span>" + (giocata(e) ? (e.h === t ? e.hs + "-" + e.as : e.as + "-" + e.hs) : adesso() - dt(e) > 3 * 864e5 ? "–" : dt(e).getDate() + "/" + (dt(e).getMonth() + 1)) + "</span></a>"; }).join("") + "</div>");
+  var b = G[0] && G[0].gol ? G[0] : null;
+  if (b) h += blocco("Miglior marcatore", '<div class="podio"><div class="fig f1" style="--c:' + q.c + ";--d:" + q.d + '"><span class="num" aria-hidden="true">' + (/^0*$/.test(b.nu) ? "" : esc(b.nu)) + "</span>" + stemma(t) + '<b class="go">' + b.gol + '<small>gol</small></b><span class="chi">' + esc(gioc(b.id)) + '</span><span class="dq">' + pres(b.pr) + ", " + (b.gol / b.pr).toFixed(1).replace(".", ",") + " gol a partita</span></div></div>");
+  h += blocco("Rosa", G.length ? '<div class="rosa">' + G.slice().sort(function (a, b) { return (+a.nu || 999) - (+b.nu || 999); }).map(function (g) { var n = gioc(g.id).split(" "), c = breve(g.id), nn = gioc(g.id).slice(c.length + 1);
+    return '<div class="mf"><div class="su"><b>' + (/^0*$/.test(g.nu) ? "–" : esc(g.nu)) + '</b><span class="cart">' + '<i class="ca"></i>'.repeat(g.gi) + '<i class="ca r"></i>'.repeat(g.ro) + '</span></div><div class="gi"><strong>' + esc(c) + "</strong><span>" + esc(nn) + "</span><small>" + pres(g.pr) + "</small>" + (g.gol ? palle(Math.min(g.gol, 1)).replace("</span>", "<em>" + g.gol + "</em></span>") : "") + "</div></div>"; }).join("") + '</div><p class="nota">Contano solo le partite con il tabellino pubblicato.</p>' : '<div class="foglio"><p class="vuoto">Nessuna formazione pubblicata.</p></div>');
+  return h + "</div></div>";
+};
 F.squadra = function (t) {
   var C = classifica(), r = C.find(function (x) { return x.t === t; }); if (!r) return "";
   var q = SQ[t] || { c: "#34424F", d: "#fff" }, G = giocatori().filter(function (g) { return g.t === t; }).sort(function (a, b) { return b.gol - a.gol || b.pr - a.pr || gioc(a.id).localeCompare(gioc(b.id)); });
+  if (N.squadra) return F.squadra2(t, r, q, G);
   var h = '<div style="--sq:' + q.c + '">' + sopra(r.pos <= IN_ICE ? "In zona Ice League" : "In zona Frost League", 1) + '<div class="squ"><h1>' + stemma(t) + "<span>" + esc(nome(t)) + '</span></h1><div class="cifre"><div><b>' + r.pos + "ª</b>posizione</div><div><b>" + r.pt + "</b>punti in " + r.g + "</div><div><b>" + r.v + "-" + r.n + "-" + r.p + "</b>vinte, pari, perse</div><div><b>" + r.gf + "-" + r.gs + "</b>gol fatti e subiti</div></div>" +
     (t === S.sq || !SQ[t] ? "" : '<button class="bot su" data-sq="' + t + '">Segui questa squadra</button>') + '</div></div><div class="corpo">';
   h += blocco("Partite", '<div class="foglio">' + di(t).map(function (e) { return rigaP(e, { di: t }); }).join("") + "</div>");
@@ -367,6 +381,38 @@ F.scegli = function () {
   return sopra("Quale squadra segui?") + '<div class="corpo"><div class="foglio scelta">' + Object.keys(SQ).map(Number).sort(function (a, b) { return nome(a).localeCompare(nome(b)); }).map(function (t) { return '<button data-sq="' + t + '" aria-pressed="' + (t === S.sq) + '">' + stemma(t) + esc(nome(t)) + "</button>"; }).join("") + '</div><p class="nota">La prima pagina e il colore dell’app seguono la squadra scelta.</p></div>';
 };
 
+/* ---------- immagine da condividere (formato storia, 1080 x 1920) ---------- */
+function immagine(e) {
+  var c = document.createElement("canvas"); c.width = 1080; c.height = 1920; var x = c.getContext("2d"), meta = 830;
+  var carica = function (t) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = "stemma-" + t + ".jpg"; }); };
+  return Promise.all([carica(e.h), carica(e.a), document.fonts.load("800 100px SofiaStretto"), document.fonts.load("600 40px Sofia")]).then(function (R) {
+    var K = [[0, 22], [95, 66], [210, 36], [327, 80], [440, 10], [591, 54], [667, 35], [772, 78], [894, 24], [988, 64], [1080, 30]], cr = function () { K.forEach(function (p, i) { x[i ? "lineTo" : "moveTo"](p[0], meta + p[1]); }); };
+    x.fillStyle = col(e.a); x.fillRect(0, 0, 1080, 1920);
+    x.beginPath(); cr(); x.lineTo(1080, 0); x.lineTo(0, 0); x.closePath(); x.fillStyle = col(e.h); x.fill();
+    x.beginPath(); cr(); x.strokeStyle = "#fff"; x.lineWidth = 9; x.stroke();
+    var lato = function (t, av, gol, perde, y, img) {
+      x.save(); x.beginPath(); x.arc(226, y + 168, 158, 0, 7); x.fillStyle = "#ffffff33"; x.fill(); x.beginPath(); x.arc(226, y + 168, 144, 0, 7); x.fillStyle = "#fff"; x.fill(); x.clip();
+      var z = 144 * (ZOOM[t] || 1) * ((SQ[t] || {}).f ? 1 : .78); if (img) x.drawImage(img, 226 - z, y + 168 - z, 2 * z, 2 * z); x.restore();
+      x.fillStyle = "#fff"; x.textAlign = "left"; x.textBaseline = "alphabetic"; var n = nome(t).split(/ (?=\S{3})/); x.font = "800 " + (n.length > 1 ? 158 : 176) + "px SofiaStretto";
+      n.forEach(function (w, i) { x.fillText(w, 424, y + (n.length > 1 ? 154 + i * 136 : 226)); });
+      x.globalAlpha = perde ? .6 : 1; x.textAlign = "right"; x.font = "900 430px SofiaStretto"; x.fillText(gol, 1004, y + 690); x.globalAlpha = 1;
+      var L = (e.pf[t] || []).filter(function (p) { return p[2]; }).sort(function (a, b) { return b[2] - a[2]; }).map(function (p) { return breve(p[0]) + (p[2] > 1 ? "  " + p[2] : ""); }).concat((e.pf[av] || []).filter(function (p) { return p[5]; }).map(function (p) { return breve(p[0]) + " (aut.)"; }));
+      if (L.length > 6) L = L.slice(0, 5).concat("e altri " + (L.length - 5)); x.textAlign = "left"; x.font = "600 46px Sofia"; L.forEach(function (w, i) { x.fillText(w, 76, y + 692 - (L.length - 1 - i) * 60); });
+    };
+    lato(e.h, e.a, e.hs, e.hs < e.as, 76, R[0]); lato(e.a, e.h, e.as, e.as < e.hs, 950, R[1]);
+    x.fillStyle = "#EDF3F6"; x.fillRect(0, 1744, 1080, 176); x.fillStyle = "#10263A"; x.textAlign = "left"; x.font = "800 82px SofiaStretto"; x.fillText("Inverno Cup 2026", 76, 1858);
+    x.textAlign = "right"; x.font = "600 38px Sofia"; x.fillStyle = "#566B7B"; x.fillText(e.day + "ª giornata, " + gm(dt(e)), 1004, 1852);
+    return c;
+  });
+}
+function condividi(id) {
+  var e = D.ev.find(function (x) { return x.id === id; });
+  immagine(e).then(function (c) { c.toBlob(function (b) {
+    var f = new File([b], (nome(e.h) + " " + e.hs + "-" + e.as + " " + nome(e.a)).replace(/[^\w -]/g, "") + ".png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () { });
+    else { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }
+  }, "image/png"); });
+}
 /* ---------- disegno e navigazione ---------- */
 var apertaPrima = "";
 function disegna() {
@@ -406,6 +452,7 @@ document.addEventListener("click", function (ev) {
   if (x.vai) vai(x.vai);
   else if (x.fai === "chiudi") chiudi();
   else if (x.fai === "aggiorna") aggiorna();
+  else if (x.fai === "condividi") condividi(+x.id);
   else if (x.sq) { S.sq = +x.sq; scrivi("sq", S.sq); S.tab = "home"; var d = prof(); history.replaceState({ d: 0 }, "", "#home"); disegna(); scrollTo(0, 0); }
   else if (x.vista) { S.vista = x.vista; disegna(); }
   else if (x.g) cambiaG(+x.g);
@@ -416,9 +463,9 @@ document.addEventListener("change", function (ev) { if (ev.target.id === "fp") {
 $("sheet").addEventListener("cancel", function (ev) { ev.preventDefault(); chiudi(); });
 /* giornate: tocco sul numero, frecce della tastiera o dito di lato */
 function cambiaG(g) {
-  var n = document.querySelectorAll(".gg button").length; if (g < 1 || g > n || g === S.g) return; S.g = g;
+  var n = document.querySelectorAll(".gg button").length; if (g < 1 || g > n || g === S.g) return; var avanti = g > S.g; S.g = g;
   document.querySelectorAll(".gg button").forEach(function (b) { b.setAttribute("aria-pressed", +b.dataset.g === g); });
-  $("giornata").innerHTML = giornata();
+  var G = $("giornata"); G.innerHTML = giornata(); G.className = N.moto ? (avanti ? "dadx" : "dasx") : "";
 }
 var tx = 0, ty = 0, tocca = false;
 document.addEventListener("touchstart", function (e) { tocca = e.touches.length === 1 && !!$("giornata") && !$("sheet").open && !!e.target.closest("main"); if (tocca) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });

@@ -20,6 +20,7 @@ La classifica è calcolata dall'app con l'ordine del regolamento: punti, vittori
 | `data.json` | Copia dei dati del 16 dicembre 2026, usata solo se alla prima apertura il sito ULMi non risponde |
 | `sw.js` | Tiene una copia dell'app sul telefono, così si apre anche senza rete |
 | `sofia.woff2`, `sofia-stretto.woff2` | I caratteri (Sofia Sans, licenza libera in `LICENSE-fonts.txt`) |
+| `stemma-*.jpg` | Copia degli stemmi: serve per l'immagine del risultato da condividere e quando il sito ULMi non risponde. Se una squadra cambia stemma va sostituita |
 | `icon.svg`, `icon-*.png`, `manifest.webmanifest` | Icona e installazione |
 
 ## Cose da sapere per modificarla
