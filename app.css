@@ -182,10 +182,6 @@ h2{font:800 27px/1.05 var(--num)}
 .sopra.col .chiudi{background:#ffffff2b;color:#fff}
 .bot{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--sq);color:#fff;font-weight:700;font-size:17px;margin-top:16px;cursor:pointer}
 .bot.su{background:#fff;color:var(--sq)}
-.scelta button{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;padding:0 14px;border:0;background:none;font-weight:600;font-size:18px;text-align:left;cursor:pointer}
-.scelta button+button{border-top:1px solid var(--filo)}
-.scelta button[aria-pressed=true]{font-weight:800;color:var(--sqt)}
-.scelta .st{--s:36px}
 #foot{color:var(--brina);font-size:14px;margin-top:34px;line-height:1.5}
 #foot a{text-decoration:underline;text-underline-offset:2px}
 #foot .vecchi{color:var(--no);font-weight:600}
@@ -540,3 +536,14 @@ abbr{text-decoration:none}
 .passi svg{width:29px;height:29px;fill:none;stroke:var(--notte);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bot.lieve{background:none;color:var(--sqt);margin-top:8px}
 .invito .segm{max-width:none}
+/* scelta della squadra */
+.sceltaQ{padding-top:0}.sceltaQ h1{font:800 42px/1 var(--num);margin-top:-46px;margin-right:60px;position:relative;z-index:3;pointer-events:none}.sceltaQ>p{color:var(--brina);margin:7px 0 15px;line-height:1.35;max-width:44ch}
+.tes10{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tes10 button{position:relative;overflow:hidden;display:flex;align-items:center;min-height:88px;padding:0 13px;border:0;border-radius:15px;background:linear-gradient(120deg,var(--c) 45%,color-mix(in oklab,var(--c),black 26%));color:#fff;text-align:left;cursor:pointer}
+.tes10 .st{--s:72px;position:absolute;right:9px;top:50%;margin-top:-36px;box-shadow:0 0 0 4px #ffffff26;transition:scale .2s}
+.tes10 span:last-child{font:800 25px/.95 var(--num);width:min-content;max-width:calc(100% - 78px);position:relative}
+.tes10 button[aria-pressed=true]{box-shadow:0 0 0 3px var(--neve),0 0 0 6px var(--c)}
+.tes10 button[aria-pressed=true] span:last-child{color:var(--d)}
+.tes10 button:hover .st,.tes10 button:active .st{scale:1.08}
+@media (max-width:359px){.sceltaQ h1{font-size:35px}.tes10 span:last-child{font-size:18px;max-width:calc(100% - 58px)}.tes10 button{min-height:72px}.tes10 .st{--s:56px;margin-top:-28px}}
+@media (min-width:1000px){#sheet:has(.sceltaQ){width:620px}.tes10 span:last-child{width:auto}}

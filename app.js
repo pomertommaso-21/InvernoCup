@@ -1,5 +1,5 @@
 "use strict";
-var VERSIONE = "2026-12-16.6";
+var VERSIONE = "2026-12-17.1";
 /* Da dove arrivano i dati: il sito ULMi li pubblica in forma leggibile dalle app.
    Se il torneo cambia anno, basta cambiare TORNEO e le squadre qui sotto. */
 var ULMI = "https://ulmilano.it/wp-json/sportspress/v2/", TORNEO = 187, MEDIA = "https://ulmilano.it/wp-content/media/";
@@ -27,6 +27,9 @@ function leggi(k, v) { try { var x = localStorage.getItem("ic-" + k); return x =
 function scrivi(k, v) { try { localStorage.setItem("ic-" + k, JSON.stringify(v)); } catch (e) { } }
 var S = { sq: leggi("sq", 7208), tab: "home", vista: "gg", g: 0, larga: leggi("larga", false), gioc: "gol", filtro: 0, filtroP: 0 };
 if (!SQ[S.sq]) S.sq = 7208;
+/* chi apre l'app per la prima volta sceglie la squadra; chi la usava gia' tiene quella che ha */
+S.chiedi = leggi("chiedi", leggi("sq", 0) || leggi("dati", null) ? 0 : 1);
+if (S.chiedi) scrivi("chiedi", 1); else if (!leggi("sq", 0)) scrivi("sq", S.sq);
 /* quanto ingrandire ogni stemma nel suo cerchio */
 var ZOOM = { 7206: 1.62, 7204: 1.28, 7205: 1.1, 6124: 1.12, 7207: 1.14, 7209: 1.08, 6120: 1.08, 4322: 1.17, 7208: 1.05 };
 var D = null, stato = "carico";
@@ -419,7 +422,8 @@ F.squadra = function (t) {
   return h + "</div></div></div>";
 };
 F.scegli = function () {
-  return '<div class="sopra"><span>Quale squadra segui?</span><button class="chiudi" data-fai="chiudi" aria-label="Chiudi">' + ICO.chiudi + '</button></div><div class="corpo"><div class="foglio scelta">' + Object.keys(SQ).map(Number).sort(function (a, b) { return nome(a).localeCompare(nome(b)); }).map(function (t) { return '<button data-sq="' + t + '" aria-pressed="' + (t === S.sq) + '">' + stemma(t) + esc(nome(t)) + "</button>"; }).join("") + '</div><p class="nota">La prima pagina e il colore dell’app seguono la squadra scelta.</p></div>';
+  return '<div class="sopra"><span></span><button class="chiudi" data-fai="chiudi" aria-label="Chiudi">' + ICO.chiudi + '</button></div><div class="corpo sceltaQ"><h1>Quale squadra segui?</h1><p>La prima pagina e i colori dell’app saranno i suoi. Puoi cambiarla quando vuoi.</p><div class="tes10">' +
+    Object.keys(SQ).map(Number).sort(function (a, b) { return nome(a).localeCompare(nome(b)); }).map(function (t) { return '<button data-sq="' + t + '" aria-pressed="' + (t === S.sq && !S.chiedi) + '" style="' + colori(t) + '">' + stemma(t, 1) + "<span>" + esc(nome(t)) + "</span></button>"; }).join("") + "</div></div>";
 };
 
 /* ---------- invito: come metterla sulla schermata Home (si apre con #installa) ---------- */
@@ -515,6 +519,7 @@ function disegna() {
     if (!s.open) s.showModal(); s.scrollTop = y; document.documentElement.classList.add("fermo");
   } else if (s.open) { s.close(); document.documentElement.classList.remove("fermo"); }
   apertaPrima = k;
+  if (S.chiedi === 1 && nomeS === "home") { S.chiedi = 2; vai("#scegli"); }
 }
 function prof() { return history.state && history.state.d || 0; }
 function vai(h) {
@@ -530,7 +535,9 @@ function vai(h) {
   }
   disegna(); if (tab) scrollTo(0, 0);
 }
-function chiudi() { var d = prof(); if (d) history.go(-d); else { history.replaceState({ d: 0 }, "", "#" + S.tab); disegna(); } }
+/* scelta fatta, o finestra chiusa: non si chiede piu' */
+function deciso() { if (!S.chiedi) return; S.chiedi = 0; scrivi("chiedi", 0); scrivi("sq", S.sq); }
+function chiudi() { if (location.hash === "#scegli") deciso(); var d = prof(); if (d) history.go(-d); else { history.replaceState({ d: 0 }, "", "#" + S.tab); disegna(); } }
 addEventListener("popstate", disegna);
 addEventListener("hashchange", disegna);
 document.addEventListener("click", function (ev) {
@@ -543,7 +550,7 @@ document.addEventListener("click", function (ev) {
   else if (x.fai === "condividi") condividi(+x.id);
   else if (x.fai === "installa" && S.inst) { S.inst.prompt(); S.inst = null; }
   else if (x.tel) { S.tel = x.tel; rifaiInvito(); }
-  else if (x.sq) { S.sq = +x.sq; scrivi("sq", S.sq); S.tab = "home"; history.replaceState({ d: 0 }, "", "#home"); disegna(); scrollTo(0, 0); }
+  else if (x.sq) { S.sq = +x.sq; deciso(); scrivi("sq", S.sq); S.tab = "home"; history.replaceState({ d: 0 }, "", "#home"); disegna(); scrollTo(0, 0); }
   else if (x.vista) { S.vista = x.vista; suPartite(); disegna(); }
   else if (x.g) cambiaG(+x.g);
   else if (x.larga) { S.larga = x.larga === "1"; scrivi("larga", S.larga); disegna(); }
