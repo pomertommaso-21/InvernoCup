@@ -1,5 +1,5 @@
 "use strict";
-var VERSIONE = "2026-12-17.1";
+var VERSIONE = "2026-12-17.2";
 /* Da dove arrivano i dati: il sito ULMi li pubblica in forma leggibile dalle app.
    Se il torneo cambia anno, basta cambiare TORNEO e le squadre qui sotto. */
 var ULMI = "https://ulmilano.it/wp-json/sportspress/v2/", TORNEO = 187, MEDIA = "https://ulmilano.it/wp-content/media/";
@@ -423,7 +423,7 @@ F.squadra = function (t) {
 };
 F.scegli = function () {
   return '<div class="sopra"><span></span><button class="chiudi" data-fai="chiudi" aria-label="Chiudi">' + ICO.chiudi + '</button></div><div class="corpo sceltaQ"><h1>Quale squadra segui?</h1><p>La prima pagina e i colori dell’app saranno i suoi. Puoi cambiarla quando vuoi.</p><div class="tes10">' +
-    Object.keys(SQ).map(Number).sort(function (a, b) { return nome(a).localeCompare(nome(b)); }).map(function (t) { return '<button data-sq="' + t + '" aria-pressed="' + (t === S.sq && !S.chiedi) + '" style="' + colori(t) + '">' + stemma(t, 1) + "<span>" + esc(nome(t)) + "</span></button>"; }).join("") + "</div></div>";
+    Object.keys(SQ).map(Number).sort(function (a, b) { return nome(a).localeCompare(nome(b)); }).map(function (t) { return '<button data-sq="' + t + '" aria-pressed="' + (t === S.sq && !S.chiedi) + '" style="' + colori(t) + '">' + stemma(t, 1) + "<span>" + esc(nome(t)).replace(/ (?=\S$)/, "&nbsp;") + "</span></button>"; }).join("") + "</div></div>";
 };
 
 /* ---------- invito: come metterla sulla schermata Home (si apre con #installa) ---------- */
